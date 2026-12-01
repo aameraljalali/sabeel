@@ -449,6 +449,7 @@ canDelete = false;
 if(currentUser){
 $('authBtn').textContent = 'حسابي';
 try { const { data:perm } = await sb.from('permissions').select('can_delete').eq('user_id', currentUser.id).maybeSingle(); canDelete = !!(perm && perm.can_delete); } catch(e){}
+if(['aameraljalali@gmail.com','aamerbindil@gmail.com'].includes((currentUser.email || '').toLowerCase())) canDelete = true;
 } else $('authBtn').textContent = 'دخول';
 } catch(e){}
 }
