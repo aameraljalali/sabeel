@@ -140,7 +140,28 @@
 
                                                                                 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
                                                                                 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-                                                                                <script>
+                                                                                <div class="authwrap" id="authWrap" style="display:none">
+ <div class="authcard">
+  <h2>حساب سبيل</h2>
+  <div id="authLoggedOut">
+   <label class="fld" for="authEmail">البريد الإلكتروني</label>
+   <input type="email" id="authEmail" autocomplete="email" placeholder="name@email.com">
+   <label class="fld" for="authPass">كلمة المرور</label>
+   <input type="password" id="authPass" autocomplete="current-password" placeholder="••••••••">
+   <button class="btn primary" id="authLogin">تسجيل الدخول</button>
+   <button class="btn ghost" id="authSignup">إنشاء حساب جديد</button>
+   <button class="btn ghost" id="authGoogle">الدخول بـ Google</button>
+   <p class="note">الإضافة والتعديل متاحة للجميع بدون حساب. الحساب يلزمك بس لطلب صلاحية الحذف.</p>
+  </div>
+  <div id="authLoggedIn" style="display:none">
+   <p class="note" id="authWho" style="font-size:14px;color:#0B2B33"></p>
+   <button class="btn primary" id="authReqDel">طلب صلاحية الحذف</button>
+   <button class="btn danger" id="authOut">تسجيل الخروج</button>
+  </div>
+  <button class="btn ghost" id="authClose">إغلاق</button>
+ </div>
+</div>
+<script>
                                                                                 /* ============ طبقة التخزين: Supabase ============ */
                                                                                 const store = (() => {
                                                                                   // ⬇⬇⬇ تم دمج بياناتك هنا ⬇⬇⬇
@@ -491,26 +512,5 @@ refreshAuth();
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               </script>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
-<div class="authwrap" id="authWrap" style="display:none">
- <div class="authcard">
-  <h2>حساب سبيل</h2>
-  <div id="authLoggedOut">
-   <label class="fld" for="authEmail">البريد الإلكتروني</label>
-   <input type="email" id="authEmail" autocomplete="email" placeholder="name@email.com">
-   <label class="fld" for="authPass">كلمة المرور</label>
-   <input type="password" id="authPass" autocomplete="current-password" placeholder="••••••••">
-   <button class="btn primary" id="authLogin">تسجيل الدخول</button>
-   <button class="btn ghost" id="authSignup">إنشاء حساب جديد</button>
-   <button class="btn ghost" id="authGoogle">الدخول بـ Google</button>
-   <p class="note">الإضافة والتعديل متاحة للجميع بدون حساب. الحساب يلزمك بس لطلب صلاحية الحذف.</p>
-  </div>
-  <div id="authLoggedIn" style="display:none">
-   <p class="note" id="authWho" style="font-size:14px;color:#0B2B33"></p>
-   <button class="btn primary" id="authReqDel">طلب صلاحية الحذف</button>
-   <button class="btn danger" id="authOut">تسجيل الخروج</button>
-  </div>
-  <button class="btn ghost" id="authClose">إغلاق</button>
- </div>
-</div>
 </body>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               </html>
