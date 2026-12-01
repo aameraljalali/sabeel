@@ -150,6 +150,7 @@
 
                                                                                           const TABLE = 'coolers';
                                                                                             const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+window.sb = sb;
 
                                                                                               const fromRow = r => ({
                                                                                                   id:        r.id,
@@ -479,7 +480,7 @@ toast('انرسل طلبك لصاحب التطبيق ✓');
 } catch(e){ toast('ما قدرنا نرسل الطلب الحين — حاول بعد شوي'); }
 }
 $('authReqDel').onclick = requestDeletePermission;
-sb.auth.onAuthStateChange(() => refreshAuth());
+try { sb.auth.onAuthStateChange(() => refreshAuth()); } catch(e){}
 refreshAuth();
 
 /* ============ تشغيل ============ */
