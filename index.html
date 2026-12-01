@@ -140,23 +140,23 @@
 
                                                                                               const fromRow = r => ({
                                                                                                   id:        r.id,
-                                                                                                      name:      r.name,
+                                                                                                      name:      r.Name ?? r.name,
                                                                                                           lat:       r.lat,
                                                                                                               lng:       r.lng,
                                                                                                                   clean:     r.clean,
                                                                                                                       flow:      r.flow,
-                                                                                                                          cold:      r.cold,
+                                                                                                                          cold:      r.Cold ?? r.cold,
                                                                                                                               createdAt: new Date(r.created_at).getTime(),
-                                                                                                                                  updatedAt: new Date(r.updated_at).getTime(),
+                                                                                                                                  updatedAt: new Date(r.updated_at ?? r.created_at).getTime(),
                                                                                                                                     });
 
                                                                                                                                       const toRow = c => ({
-                                                                                                                                          name:  c.name,
+                                                                                                                                          Name:  c.name,
                                                                                                                                               lat:   c.lat,
                                                                                                                                                   lng:   c.lng,
                                                                                                                                                       clean: c.clean,
                                                                                                                                                           flow:  c.flow,
-                                                                                                                                                              cold:  c.cold,
+                                                                                                                                                              Cold:  c.cold,
                                                                                                                                                                 });
 
                                                                                                                                                                   return {
@@ -166,9 +166,9 @@
                                                                                                                                                                                 const { data, error } = await sb
                                                                                                                                                                                         .from(TABLE)
                                                                                                                                                                                                 .select('*')
-                                                                                                                                                                                                        .order('updated_at', { ascending: false });
+                                                                                                                                                                                                        .order('created_at', { ascending: false });
                                                                                                                                                                                                               if (error) { console.error('store.list:', error); throw error; }
-                                                                                                                                                                                                                    return (data || []).map(fromRow);
+                                                                                                                                                                                                                    return (data || []).map(fromRow).filter(c => c.lat != null && c.lng != null && c.name);
                                                                                                                                                                                                                         },
 
                                                                                                                                                                                                                             async add(c) {
@@ -183,10 +183,10 @@
 
                                                                                                                                                                                                                                                                                       async update(id, patch) {
                                                                                                                                                                                                                                                                                             const rowPatch = {};
-                                                                                                                                                                                                                                                                                                  if (patch.name  !== undefined) rowPatch.name  = patch.name;
+                                                                                                                                                                                                                                                                                                  if (patch.name  !== undefined) rowPatch.Name  = patch.name;
                                                                                                                                                                                                                                                                                                         if (patch.clean !== undefined) rowPatch.clean = patch.clean;
                                                                                                                                                                                                                                                                                                               if (patch.flow  !== undefined) rowPatch.flow  = patch.flow;
-                                                                                                                                                                                                                                                                                                                    if (patch.cold  !== undefined) rowPatch.cold  = patch.cold;
+                                                                                                                                                                                                                                                                                                                    if (patch.cold  !== undefined) rowPatch.Cold  = patch.cold;
 
                                                                                                                                                                                                                                                                                                                           const { data, error } = await sb
                                                                                                                                                                                                                                                                                                                                   .from(TABLE)
