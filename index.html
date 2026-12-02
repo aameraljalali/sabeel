@@ -70,7 +70,8 @@ nav .add:active{background:var(--water-dark)}
 .scrim.on{display:block}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:88vh;overflow-y:auto;transform:translateY(105%);transition:transform .28s ease}
 .sheet.on{transform:none}
-.grip{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 14px}
+.grip{width:52px;height:6px;border-radius:6px;background:var(--line);margin:0 auto 14px;position:relative;touch-action:none;cursor:grab}
+.grip::before{content:'';position:absolute;inset:-16px -90px}
 .sheet h2{margin:0 0 4px;font-size:21px;font-weight:800}
 .sheet .sub{color:var(--ink2);font-size:13.5px;margin:0 0 16px}
 label.fld{display:block;font-weight:700;font-size:14.5px;margin:14px 0 8px}
@@ -629,6 +630,13 @@ $('installBtn').onclick = async () => { if(!deferredInstall) return; deferredIns
 document.querySelectorAll('#langMenu button').forEach(b => b.addEventListener('click', () => setTimeout(applyExtraLang, 80)));
 applyExtraLang();
 (function(){ const cid = new URLSearchParams(location.search).get('c'); if(!cid) return; const iv = setInterval(() => { if(window.__sabeelReady && coolers.length){ const c = coolers.find(x => String(x.id) === String(cid)); if(c){ clearInterval(iv); showView('map'); map.flyTo([c.lat, c.lng], 17); setTimeout(() => openEdit(c.id), 650); } } }, 400); setTimeout(() => clearInterval(iv), 15000); })();
+
+/* ============ سحب الورقة للأسفل للإغلاق ============ */
+(function(){ const shEl = $('sheet'); let y0 = 0, dy = 0, on = false;
+shEl.addEventListener('pointerdown', e => { if(!sheetState || !e.target.closest('.grip')) return; on = true; dy = 0; y0 = e.clientY; shEl.style.transition = 'none'; try { shEl.setPointerCapture(e.pointerId); } catch(_){} });
+shEl.addEventListener('pointermove', e => { if(!on) return; dy = Math.max(0, e.clientY - y0); shEl.style.transform = 'translateY(' + dy + 'px)'; });
+function endDrag(){ if(!on) return; on = false; shEl.style.transition = ''; shEl.style.transform = ''; if(dy > 110) closeSheet(); }
+shEl.addEventListener('pointerup', endDrag); shEl.addEventListener('pointercancel', endDrag); })();
 </script>
 
 </body>
