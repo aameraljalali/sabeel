@@ -628,7 +628,7 @@ let deferredInstall = null; window.addEventListener('beforeinstallprompt', e => 
 $('installBtn').onclick = async () => { if(!deferredInstall) return; deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch(e){} deferredInstall = null; $('installBtn').style.display = 'none'; };
 document.querySelectorAll('#langMenu button').forEach(b => b.addEventListener('click', () => setTimeout(applyExtraLang, 80)));
 applyExtraLang();
-(function(){ const cid = new URLSearchParams(location.search).get('c'); if(!cid) return; const iv = setInterval(() => { if(window.__sabeelReady){ clearInterval(iv); const c = coolers.find(x => String(x.id) === String(cid)); if(c){ showView('map'); map.flyTo([c.lat, c.lng], 17); setTimeout(() => openEdit(c.id), 650); } } }, 400); setTimeout(() => clearInterval(iv), 15000); })();
+(function(){ const cid = new URLSearchParams(location.search).get('c'); if(!cid) return; const iv = setInterval(() => { if(window.__sabeelReady && coolers.length){ const c = coolers.find(x => String(x.id) === String(cid)); if(c){ clearInterval(iv); showView('map'); map.flyTo([c.lat, c.lng], 17); setTimeout(() => openEdit(c.id), 650); } } }, 400); setTimeout(() => clearInterval(iv), 15000); })();
 </script>
 
 </body>
