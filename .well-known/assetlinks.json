@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.aameraljalali.sabeel",
+      "sha256_cert_fingerprints": [
+        "9C:48:A4:D4:57:BC:3A:56:6C:6E:AF:E2:F6:AB:FF:D1:FE:C6:22:F1:73:C3:EB:17:7A:BD:6C:EC:84:0A:2F:95"
+      ]
+    }
+  }
+]
