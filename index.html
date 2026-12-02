@@ -71,7 +71,7 @@ nav .add:active{background:var(--water-dark)}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:88vh;overflow-y:auto;transform:translateY(105%);transition:transform .28s ease}
 .sheet.on{transform:none}
 .grip{width:52px;height:6px;border-radius:6px;background:var(--line);margin:0 auto 14px;position:relative;touch-action:none;cursor:grab}
-.grip::before{content:'';position:absolute;inset:-16px -90px}
+.grip::before{content:'';position:absolute;inset:-20px -120px}
 .sheet h2{margin:0 0 4px;font-size:21px;font-weight:800}
 .sheet .sub{color:var(--ink2);font-size:13.5px;margin:0 0 16px}
 label.fld{display:block;font-weight:700;font-size:14.5px;margin:14px 0 8px}
@@ -633,10 +633,16 @@ applyExtraLang();
 
 /* ============ سحب الورقة للأسفل للإغلاق ============ */
 (function(){ const shEl = $('sheet'); let y0 = 0, dy = 0, on = false;
-shEl.addEventListener('pointerdown', e => { if(!sheetState || !e.target.closest('.grip')) return; on = true; dy = 0; y0 = e.clientY; shEl.style.transition = 'none'; try { shEl.setPointerCapture(e.pointerId); } catch(_){} });
-shEl.addEventListener('pointermove', e => { if(!on) return; dy = Math.max(0, e.clientY - y0); shEl.style.transform = 'translateY(' + dy + 'px)'; });
-function endDrag(){ if(!on) return; on = false; shEl.style.transition = ''; shEl.style.transform = ''; if(dy > 110) closeSheet(); }
-shEl.addEventListener('pointerup', endDrag); shEl.addEventListener('pointercancel', endDrag); })();
+function inZone(e){ return !!(sheetState && e.target && e.target.closest && e.target.closest('.grip, h2, .sub')); }
+function start(y){ on = true; dy = 0; y0 = y; shEl.style.transition = 'none'; }
+function move(y){ if(!on) return; dy = Math.max(0, y - y0); shEl.style.transform = 'translateY(' + dy + 'px)'; }
+function end(){ if(!on) return; on = false; shEl.style.transition = ''; shEl.style.transform = ''; if(dy > 110) closeSheet(); }
+shEl.addEventListener('pointerdown', e => { if(!inZone(e)) return; start(e.clientY); try { shEl.setPointerCapture(e.pointerId); } catch(_){} });
+shEl.addEventListener('pointermove', e => move(e.clientY));
+shEl.addEventListener('pointerup', end); shEl.addEventListener('pointercancel', end);
+shEl.addEventListener('touchstart', e => { if(!inZone(e)) return; start(e.touches[0].clientY); }, { passive: true });
+shEl.addEventListener('touchmove', e => { if(!on) return; e.preventDefault(); move(e.touches[0].clientY); }, { passive: false });
+shEl.addEventListener('touchend', end); shEl.addEventListener('touchcancel', end); })();
 </script>
 
 </body>
