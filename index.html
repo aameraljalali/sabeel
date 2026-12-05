@@ -349,7 +349,7 @@ lv.innerHTML = sorted.map(c => `
 <div><h3>${esc(c.name)}</h3><div class="chips">${chipsHtml(c)}</div></div>
 ${me ? `<span class="dist">${fmtDist(distKm(me,c))}</span>` : ''}
 </button>`).join('');
-lv.querySelectorAll('.card').forEach(el => el.onclick = () => { showView('map'); const c = coolers.find(x=>x.id===el.dataset.id); map.setView([c.lat,c.lng],17); openEdit(c.id); });
+lv.querySelectorAll('.card').forEach(el => el.onclick = () => { showView('map'); const c = coolers.find(x=>String(x.id)===String(el.dataset.id)); if(!c) return; map.setView([c.lat,c.lng],17); openEdit(c.id); });
 }
 }
 
