@@ -57,6 +57,7 @@ nav .add:active{background:var(--water-dark)}
 .card:active{background:#F4FAFA}
 .dot{width:14px;height:14px;border-radius:50%;margin-top:6px;flex:none}
 .card h3{margin:0 0 6px;font-size:17px;font-weight:700}
+.card .cdesc{color:var(--ink2);font-size:13px;margin:0 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:var(--r-sm);background:var(--mist);color:var(--ink2)}
 .chip.good{background:#DDF3E8;color:#17653F}
@@ -74,6 +75,7 @@ nav .add:active{background:var(--water-dark)}
 .grip::before{content:'';position:absolute;inset:-20px -120px}
 .sheet h2{margin:0 0 4px;font-size:21px;font-weight:800}
 .sheet .sub{color:var(--ink2);font-size:13.5px;margin:0 0 16px}
+.sheet .descnote{color:var(--ink);font-size:14.5px;margin:0 0 6px}
 label.fld{display:block;font-weight:700;font-size:14.5px;margin:14px 0 8px}
 input[type=text]{width:100%;font-family:inherit;font-size:16px;padding:13px 14px;border:2px solid var(--line);border-radius:var(--r-md);background:#fff;color:var(--ink)}
 input[type=text]:focus{border-color:var(--water);outline:none}
@@ -346,7 +348,7 @@ lv.innerHTML = `<div class="empty"><h2>${t('emptyTitle')}</h2><p>${t('emptyText'
 lv.innerHTML = sorted.map(c => `
 <button class="card" data-id="${c.id}">
 <span class="dot" style="background:${COLORS[health(c)]}"></span>${c.photo ? `<img class="thumb" src="${esc(c.photo)}" loading="lazy" alt="">` : ''}
-<div><h3>${esc(c.name)}</h3><div class="chips">${chipsHtml(c)}</div></div>
+<div><h3>${t('coolerName')}</h3>${c.name ? `<div class="cdesc">📍 ${esc(c.name)}</div>` : ''}<div class="chips">${chipsHtml(c)}</div></div>
 ${me ? `<span class="dist">${fmtDist(distKm(me,c))}</span>` : ''}
 </button>`).join('');
 lv.querySelectorAll('.card').forEach(el => el.onclick = () => { showView('map'); const c = coolers.find(x=>String(x.id)===String(el.dataset.id)); if(!c) return; map.setView([c.lat,c.lng],17); openEdit(c.id); });
@@ -432,9 +434,9 @@ sheetState = state;
 const d = state.data, add = state.mode==='add';
 $('sheet').innerHTML = `
 <div class="grip"></div>
-<h2>${add ? t('newCooler') : esc(d.name)}</h2>
+<h2>${add ? t('newCooler') : t('coolerName')}</h2>${!add && d.name ? `<p class="descnote">📍 ${esc(d.name)}</p>` : ''}
 <p class="sub">${add ? t('addSub') : t('editSub')}</p>
-${add ? `<label class="fld" for="nm">${t('placeName')}</label><input type="text" id="nm" maxlength="60" placeholder="${t('namePlaceholder')}" value="${esc(d.name)}">` : ''}
+<label class="fld" for="nm">${t('placeName')}</label><input type="text" id="nm" maxlength="60" placeholder="${t('namePlaceholder')}" value="${esc(d.name)}">
 <label class="fld">${t('fClean')}</label>${segHtml('clean', d.clean)}
 <label class="fld">${t('fFlow')}</label>${segHtml('flow', d.flow)}
 <label class="fld">${t('fCold')}</label>${segHtml('cold', d.cold)}
@@ -481,7 +483,8 @@ let photoUrl = null; const pf = $('photoFile'), pc = $('photoCam'); const pfile 
 await store.add({ name, lat:pickedLatLng.lat, lng:pickedLatLng.lng, clean:d.clean, flow:d.flow, cold:d.cold, photo:photoUrl });
 toast(t('tAdded'));
 } else {
-await store.update(s.id, { clean:d.clean, flow:d.flow, cold:d.cold });
+const nmEl = $('nm'); const newName = nmEl ? nmEl.value.trim() : '';
+await store.update(s.id, { clean:d.clean, flow:d.flow, cold:d.cold, ...(newName ? { name:newName } : {}) });
 toast(t('tSaved'));
 }
 closeSheet();
@@ -519,10 +522,10 @@ let lang = 'ar';
 try { lang = localStorage.getItem('sabeel-lang') || 'ar'; } catch(e){}
 if(!LANGS[lang]) lang = 'ar';
 
-Object.assign(LANGS.ar, { searchPh:'ابحث باسم المكان…', fAll:'الكل', fCold:'بارد فقط', fMaint:'يحتاج صيانة', nearest:'أقرب برّاد', shareT:'مشاركة', dirT:'الاتجاهات', sharePre:'برّاد ماء: ', confirmQ:'هل البرّاد شغال الآن؟', worksBtn:'شغال ✅', brokenBtn:'خربان ⚠️', repNone:'لا تأكيدات بعد — كن أول من يؤكد حالته', repLast:'آخر تأكيد', repWorks:'شغال', repBroken:'خربان', repThanks:'شكراً! تم تسجيل تأكيدك', addPhoto:'أضف صورة',takePhoto:'تصوير بالكاميرا',fromGallery:'من الاستوديو',photoPicked:'تم اختيار الصورة ✓', changePhoto:'تغيير الصورة', photoBusy:'جارٍ رفع الصورة…', photoErr:'ما تم رفع الصورة' });
-Object.assign(LANGS.en, { searchPh:'Search by place name…', fAll:'All', fCold:'Cold only', fMaint:'Needs maintenance', nearest:'Nearest cooler', shareT:'Share', dirT:'Directions', sharePre:'Water cooler: ', confirmQ:'Is this cooler working now?', worksBtn:'Working ✅', brokenBtn:'Broken ⚠️', repNone:'No confirmations yet — be the first', repLast:'Last confirmation', repWorks:'Working', repBroken:'Broken', repThanks:'Thanks! Your confirmation was saved', addPhoto:'Add photo',takePhoto:'Take a photo',fromGallery:'From gallery',photoPicked:'Photo selected ✓', changePhoto:'Change photo', photoBusy:'Uploading photo…', photoErr:'Photo upload failed' });
-Object.assign(LANGS.ur, { searchPh:'جگہ کے نام سے تلاش کریں…', fAll:'سب', fCold:'صرف ٹھنڈا', fMaint:'مرمت درکار', nearest:'قریب ترین کولر', shareT:'شیئر کریں', dirT:'راستہ', sharePre:'واٹر کولر: ', confirmQ:'کیا کولر ابھی چل رہا ہے؟', worksBtn:'چل رہا ہے ✅', brokenBtn:'خراب ہے ⚠️', repNone:'ابھی کوئی تصدیق نہیں — پہلے آپ کریں', repLast:'آخری تصدیق', repWorks:'چل رہا ہے', repBroken:'خراب ہے', repThanks:'شکریہ! آپ کی تصدیق درج ہو گئی', addPhoto:'تصویر شامل کریں',takePhoto:'کیمرے سے تصویر لیں',fromGallery:'گیلری سے منتخب کریں',photoPicked:'تصویر منتخب ہو گئی ✓', changePhoto:'تصویر بدلیں', photoBusy:'تصویر اپ لوڈ ہو رہی ہے…', photoErr:'تصویر اپ لوڈ نہیں ہوئی' });
-Object.assign(LANGS.bn, { searchPh:'জায়গার নামে খুঁজুন…', fAll:'সব', fCold:'শুধু ঠান্ডা', fMaint:'মেরামত দরকার', nearest:'সবচেয়ে কাছের কুলার', shareT:'শেয়ার', dirT:'দিকনির্দেশ', sharePre:'ওয়াটার কুলার: ', confirmQ:'কুলারটি কি এখন চলছে?', worksBtn:'চলছে ✅', brokenBtn:'নষ্ট ⚠️', repNone:'এখনো কোনো নিশ্চিতকরণ নেই — প্রথম হোন', repLast:'সর্বশেষ নিশ্চিতকরণ', repWorks:'চলছে', repBroken:'নষ্ট', repThanks:'ধন্যবাদ! আপনার নিশ্চিতকরণ সংরক্ষিত হয়েছে', addPhoto:'ছবি যোগ করুন',takePhoto:'ক্যামেরায় ছবি তুলুন',fromGallery:'গ্যালারি থেকে নিন',photoPicked:'ছবি নির্বাচিত হয়েছে ✓', changePhoto:'ছবি বদলান', photoBusy:'ছবি আপলোড হচ্ছে…', photoErr:'ছবি আপলোড হয়নি' });
+Object.assign(LANGS.ar, { searchPh:'ابحث بوصف المكان…', fAll:'الكل', fCold:'بارد فقط', fMaint:'يحتاج صيانة', nearest:'أقرب برّاد', shareT:'مشاركة', dirT:'الاتجاهات', sharePre:'برّاد ماء: ', confirmQ:'هل البرّاد شغال الآن؟', worksBtn:'شغال ✅', brokenBtn:'خربان ⚠️', repNone:'لا تأكيدات بعد — كن أول من يؤكد حالته', repLast:'آخر تأكيد', repWorks:'شغال', repBroken:'خربان', repThanks:'شكراً! تم تسجيل تأكيدك', addPhoto:'أضف صورة',takePhoto:'تصوير بالكاميرا',fromGallery:'من الاستوديو',photoPicked:'تم اختيار الصورة ✓', changePhoto:'تغيير الصورة', photoBusy:'جارٍ رفع الصورة…', photoErr:'ما تم رفع الصورة', coolerName:'برادة ماء', placeName:'وصف المكان', namePlaceholder:'مثال: بجوار المسجد، عند مدخل السوق…', tNeedName:'اكتب وصف المكان أولاً' });
+Object.assign(LANGS.en, { searchPh:'Search by location description…', fAll:'All', fCold:'Cold only', fMaint:'Needs maintenance', nearest:'Nearest cooler', shareT:'Share', dirT:'Directions', sharePre:'Water cooler: ', confirmQ:'Is this cooler working now?', worksBtn:'Working ✅', brokenBtn:'Broken ⚠️', repNone:'No confirmations yet — be the first', repLast:'Last confirmation', repWorks:'Working', repBroken:'Broken', repThanks:'Thanks! Your confirmation was saved', addPhoto:'Add photo',takePhoto:'Take a photo',fromGallery:'From gallery',photoPicked:'Photo selected ✓', changePhoto:'Change photo', photoBusy:'Uploading photo…', photoErr:'Photo upload failed', coolerName:'Water cooler', placeName:'Location description', namePlaceholder:'e.g. next to the mosque, at the market entrance…', tNeedName:'Write the location description first' });
+Object.assign(LANGS.ur, { searchPh:'جگہ کی تفصیل سے تلاش کریں…', fAll:'سب', fCold:'صرف ٹھنڈا', fMaint:'مرمت درکار', nearest:'قریب ترین کولر', shareT:'شیئر کریں', dirT:'راستہ', sharePre:'واٹر کولر: ', confirmQ:'کیا کولر ابھی چل رہا ہے؟', worksBtn:'چل رہا ہے ✅', brokenBtn:'خراب ہے ⚠️', repNone:'ابھی کوئی تصدیق نہیں — پہلے آپ کریں', repLast:'آخری تصدیق', repWorks:'چل رہا ہے', repBroken:'خراب ہے', repThanks:'شکریہ! آپ کی تصدیق درج ہو گئی', addPhoto:'تصویر شامل کریں',takePhoto:'کیمرے سے تصویر لیں',fromGallery:'گیلری سے منتخب کریں',photoPicked:'تصویر منتخب ہو گئی ✓', changePhoto:'تصویر بدلیں', photoBusy:'تصویر اپ لوڈ ہو رہی ہے…', photoErr:'تصویر اپ لوڈ نہیں ہوئی', coolerName:'واٹر کولر', placeName:'جگہ کی تفصیل', namePlaceholder:'مثال: مسجد کے پاس، بازار کے دروازے پر…', tNeedName:'پہلے جگہ کی تفصیل لکھیں' });
+Object.assign(LANGS.bn, { searchPh:'স্থানের বিবরণে খুঁজুন…', fAll:'সব', fCold:'শুধু ঠান্ডা', fMaint:'মেরামত দরকার', nearest:'সবচেয়ে কাছের কুলার', shareT:'শেয়ার', dirT:'দিকনির্দেশ', sharePre:'ওয়াটার কুলার: ', confirmQ:'কুলারটি কি এখন চলছে?', worksBtn:'চলছে ✅', brokenBtn:'নষ্ট ⚠️', repNone:'এখনো কোনো নিশ্চিতকরণ নেই — প্রথম হোন', repLast:'সর্বশেষ নিশ্চিতকরণ', repWorks:'চলছে', repBroken:'নষ্ট', repThanks:'ধন্যবাদ! আপনার নিশ্চিতকরণ সংরক্ষিত হয়েছে', addPhoto:'ছবি যোগ করুন',takePhoto:'ক্যামেরায় ছবি তুলুন',fromGallery:'গ্যালারি থেকে নিন',photoPicked:'ছবি নির্বাচিত হয়েছে ✓', changePhoto:'ছবি বদলান', photoBusy:'ছবি আপলোড হচ্ছে…', photoErr:'ছবি আপলোড হয়নি', coolerName:'ওয়াটার কুলার', placeName:'স্থানের বিবরণ', namePlaceholder:'যেমন: মসজিদের পাশে, বাজারের প্রবেশপথে…', tNeedName:'আগে স্থানের বিবরণ লিখুন' });
 function t(k){ return (LANGS[lang] && LANGS[lang][k]) || LANGS.ar[k] || k; }
 function tlOpt(arLabel){ const k = OPTK[arLabel]; return k ? t(k) : arLabel; }
 function countTxt(n){ return n + ' ' + t('coolerWord'); }
