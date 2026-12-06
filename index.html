@@ -244,7 +244,7 @@ const { data, error } = await sb
 .select('*')
 .order('created_at', { ascending: false });
 if (error) { console.error('store.list:', error); throw error; }
-return (data || []).map(fromRow).filter(c => c.lat != null && c.lng != null && c.name);
+return (data || []).map(fromRow).filter(c => c.lat != null && c.lng != null);
 },
 
 async add(c) {
@@ -467,7 +467,7 @@ $('scrim').onclick = closeSheet;
 document.addEventListener('keydown', e => { if(e.key==='Escape' && sheetState) closeSheet(); });
 
 function openEdit(id){
-const c = coolers.find(x=>x.id===id); if(!c) return;
+const c = coolers.find(x=>String(x.id)===String(id)); if(!c) return;
 openSheet({ mode:'edit', id, data:{...c} });
 }
 
@@ -479,12 +479,12 @@ try {
 if(s.mode==='add'){
 const name = $('nm').value.trim();
 if(!name){ toast(t('tNeedName')); $('nm').focus(); btn.disabled=false; return; }
-let photoUrl = null; const pf = $('photoFile'), pc = $('photoCam'); const pfile = (pf && pf.files && pf.files[0]) || (pc && pc.files && pc.files[0]); if(pfile){ toast(t('photoBusy')); try { photoUrl = await uploadPhoto(pfile); } catch(e){} }
+let photoUrl = null, photoFailed = false; const pf = $('photoFile'), pc = $('photoCam'); const pfile = (pf && pf.files && pf.files[0]) || (pc && pc.files && pc.files[0]); if(pfile){ toast(t('photoBusy')); try { photoUrl = await uploadPhoto(pfile); } catch(e){ photoFailed = true; } }
 await store.add({ name, lat:pickedLatLng.lat, lng:pickedLatLng.lng, clean:d.clean, flow:d.flow, cold:d.cold, photo:photoUrl });
-toast(t('tAdded'));
+toast(photoFailed ? t('tAdded') + ' · ' + t('photoErr') : t('tAdded'));
 } else {
-const nmEl = $('nm'); const newName = nmEl ? nmEl.value.trim() : '';
-await store.update(s.id, { clean:d.clean, flow:d.flow, cold:d.cold, ...(newName ? { name:newName } : {}) });
+const nmEl = $('nm'); const newName = nmEl ? nmEl.value.trim() : (d.name || '');
+await store.update(s.id, { clean:d.clean, flow:d.flow, cold:d.cold, name:newName });
 toast(t('tSaved'));
 }
 closeSheet();
@@ -625,10 +625,10 @@ $('searchInp').addEventListener('input', e => { q = e.target.value.trim().toLowe
 document.querySelectorAll('.fchip').forEach(ch => ch.onclick = () => { document.querySelectorAll('.fchip').forEach(x => x.classList.remove('on')); ch.classList.add('on'); filt = ch.dataset.f; render(); });
 function goNearest(){ const pick = () => { const ok = coolers.filter(c => c.cold !== 'broken'); const pool = ok.length ? ok : coolers; if(!pool.length || !me) return; const n = pool.reduce((a, b) => distKm(me, a) < distKm(me, b) ? a : b); showView('map'); map.flyTo([n.lat, n.lng], 17); setTimeout(() => openEdit(n.id), 650); }; if(me) pick(); else locate(() => pick()); }
 $('nearBtn').onclick = goNearest; $('nearBtnMap').onclick = goNearest;
-function shareCooler(c){ const url = location.origin + location.pathname + '?c=' + c.id; const text = t('sharePre') + c.name; if(navigator.share){ navigator.share({ title: document.title, text, url }).catch(() => {}); } else { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank'); } }
+function shareCooler(c){ const url = location.origin + location.pathname + '?c=' + c.id; const text = t('sharePre') + (c.name || t('coolerName')); if(navigator.share){ navigator.share({ title: document.title, text, url }).catch(() => {}); } else { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank'); } }
 async function compressPhoto(file){ try { const bmp = await createImageBitmap(file); const sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)); const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.82)); } catch(e){ return file; } }
 async function uploadPhoto(file){ const blob = await compressPhoto(file); const path = 'p' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg'; const { error } = await window.sb.storage.from('cooler-photos').upload(path, blob, { contentType: 'image/jpeg' }); if(error) throw error; return window.sb.storage.from('cooler-photos').getPublicUrl(path).data.publicUrl; }
-async function changePhoto(id){ const pa = $('photoFile'), pb = $('photoCam'); const f = (pa && pa.files && pa.files[0]) || (pb && pb.files && pb.files[0]); if(!f) return; toast(t('photoBusy')); try { const url = await uploadPhoto(f); await store.update(id, { photo: url }); const c = coolers.find(x => x.id === id); if(c) c.photo = url; openEdit(id); render(); } catch(e){ toast(t('photoErr')); } }
+async function changePhoto(id){ const pa = $('photoFile'), pb = $('photoCam'); const f = (pa && pa.files && pa.files[0]) || (pb && pb.files && pb.files[0]); if(!f) return; toast(t('photoBusy')); try { const url = await uploadPhoto(f); await store.update(id, { photo: url }); const c = coolers.find(x => String(x.id) === String(id)); if(c) c.photo = url; openEdit(id); render(); } catch(e){ toast(t('photoErr')); } }
 async function loadReports(id){ const el = $('repInfo'); if(!el) return; try { const { data } = await window.sb.from('cooler_reports').select('status,created_at').eq('cooler_id', id).order('created_at', { ascending: false }).limit(100); if(!data || !data.length){ el.textContent = t('repNone'); return; } const w = data.filter(r => r.status === 'works').length, b = data.length - w; const last = data[0]; el.textContent = t('repLast') + ': ' + (last.status === 'works' ? t('repWorks') : t('repBroken')) + ' · ' + fmtDate(new Date(last.created_at).getTime()) + ' · ✅ ' + w + ' / ⚠️ ' + b; } catch(e){} }
 async function sendReport(id, status){ try { const { error } = await window.sb.from('cooler_reports').insert({ cooler_id: id, status }); if(error) throw error; toast(t('repThanks')); loadReports(id); } catch(e){ toast(t('tError')); } }
 let deferredInstall = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('installBtn').style.display = ''; });
