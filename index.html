@@ -42,7 +42,7 @@ nav button.on{background:#fff;color:var(--ink)}
 nav .add{background:var(--water);color:#fff;display:flex;align-items:center;gap:6px}
 nav .add:active{background:var(--water-dark)}
 
-.locate{position:absolute;top:68px;left:14px;z-index:500;width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.2);display:grid;place-items:center}
+.locate{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 104px);right:14px;z-index:500;width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.2);display:grid;place-items:center}
 .legend{position:absolute;top:14px;right:14px;z-index:500;background:#fff;border-radius:var(--r-md);padding:8px 12px;font-size:12px;font-weight:500;box-shadow:0 3px 12px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:4px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
 
@@ -105,7 +105,10 @@ input[type=text]:focus{border-color:var(--water);outline:none}
 .mapswitch{position:absolute;top:14px;left:14px;z-index:500;display:flex;background:#fff;border-radius:999px;box-shadow:0 3px 12px rgba(0,0,0,.2);overflow:hidden}
 .mapswitch button{border:0;background:transparent;padding:10px 14px;font:inherit;font-size:13px;font-weight:700;color:#0B2B33;cursor:pointer}
 .mapswitch button.on{background:#1597A5;color:#fff}
-.locate.live{box-shadow:0 0 0 3px #1597A5,0 3px 12px rgba(0,0,0,.25);background:#E6F7F9}
+.locate.live svg{stroke:#1A73E8}
+.locate.live.follow{background:#1A73E8}
+.locate.live.follow svg{stroke:#fff}
+html[dir=ltr] .locate{bottom:calc(env(safe-area-inset-bottom) + 160px)}
 .authbtn{margin-inline-start:auto;background:#0B2B33;color:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .authwrap{position:fixed;inset:0;z-index:2000;background:rgba(5,30,36,.55);display:grid;place-items:center;padding:16px}
 .authcard{background:#fff;border-radius:18px;padding:20px;width:min(92vw,380px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
@@ -351,7 +354,7 @@ lv.innerHTML = sorted.map(c => `
 <div><h3>${t('coolerName')}</h3>${c.name ? `<div class="cdesc">📍 ${esc(c.name)}</div>` : ''}<div class="chips">${chipsHtml(c)}</div></div>
 ${me ? `<span class="dist">${fmtDist(distKm(me,c))}</span>` : ''}
 </button>`).join('');
-lv.querySelectorAll('.card').forEach(el => el.onclick = () => { showView('map'); const c = coolers.find(x=>String(x.id)===String(el.dataset.id)); if(!c) return; map.setView([c.lat,c.lng],17); openEdit(c.id); });
+lv.querySelectorAll('.card').forEach(el => el.onclick = () => { showView('map'); const c = coolers.find(x=>String(x.id)===String(el.dataset.id)); if(!c) return; setFollow(false); map.setView([c.lat,c.lng],17); openEdit(c.id); });
 }
 }
 
@@ -381,25 +384,29 @@ if(!navigator.geolocation){ toast(t('tNoGps')); return; }
 navigator.geolocation.getCurrentPosition(p => {
 me = { lat:p.coords.latitude, lng:p.coords.longitude };
 if(meMarker) map.removeLayer(meMarker);
-meMarker = L.circleMarker([me.lat,me.lng], { radius:9, color:'#fff', weight:3, fillColor:'#1597A5', fillOpacity:1 }).addTo(map);
+meMarker = L.circleMarker([me.lat,me.lng], { radius:9, color:'#fff', weight:3, fillColor:'#1A73E8', fillOpacity:1 }).addTo(map);
 if(fly) map.setView([me.lat,me.lng], 16);
 render(); cb && cb(me);
 }, () => toast(t('tGpsOff')), { enableHighAccuracy:true, timeout:10000 });
 }
-let watchId = null;
-function setMe(p){ me = { lat:p.coords.latitude, lng:p.coords.longitude }; if(meMarker) meMarker.setLatLng([me.lat, me.lng]); else meMarker = L.circleMarker([me.lat,me.lng], { radius:9, color:'#fff', weight:3, fillColor:'#1597A5', fillOpacity:1 }).addTo(map); }
+let watchId = null, follow = false;
+function setMe(p){ me = { lat:p.coords.latitude, lng:p.coords.longitude }; if(meMarker) meMarker.setLatLng([me.lat, me.lng]); else meMarker = L.circleMarker([me.lat,me.lng], { radius:9, color:'#fff', weight:3, fillColor:'#1A73E8', fillOpacity:1 }).addTo(map); }
+function setFollow(on){ follow = on; $('locateBtn').classList.toggle('follow', on); }
+// أي سحب من المستخدم يوقف اللحاق بالموقع، والنقطة تكمل تتحرك
+map.on('dragstart', () => { if(follow) setFollow(false); });
 $('locateBtn').onclick = () => {
-if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; $('locateBtn').classList.remove('live'); toast(t('tTrackOff')); return; }
-locate();
-if(!navigator.geolocation) return;
-watchId = navigator.geolocation.watchPosition(p => { setMe(p); map.setView([me.lat, me.lng], Math.max(map.getZoom(), 16)); render(); }, () => {}, { enableHighAccuracy:true });
+if(!navigator.geolocation){ toast(t('tNoGps')); return; }
+setFollow(true);
+if(me) map.setView([me.lat, me.lng], Math.max(map.getZoom(), 16));
+if(watchId !== null) return;
+locate(null, true);
+watchId = navigator.geolocation.watchPosition(p => { setMe(p); if(follow) map.panTo([me.lat, me.lng], { animate:true }); render(); }, () => {}, { enableHighAccuracy:true, maximumAge:2000 });
 $('locateBtn').classList.add('live');
-toast(t('tTrackOn'));
 };
 
 /* ============ إضافة برّاد ============ */
 function startAdd(){
-mode = 'pick'; pickedLatLng = null;
+setFollow(false); mode = 'pick'; pickedLatLng = null;
 $('bannerText').textContent = t('bannerTap');
 $('confirmPick').style.display = 'none';
 $('banner').classList.add('on'); $('nav').style.display = 'none';
@@ -623,7 +630,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 function applyExtraLang(){ const si = $('searchInp'); if(si) si.placeholder = t('searchPh'); const nb = $('nearBtn'); if(nb) nb.textContent = '🧭 ' + t('nearest'); const nm = $('nearBtnMap'); if(nm) nm.textContent = '🧭 ' + t('nearest'); document.querySelectorAll('.fchip').forEach(ch => { ch.textContent = t(ch.dataset.f === 'all' ? 'fAll' : ch.dataset.f === 'cold' ? 'fCold' : 'fMaint'); }); }
 $('searchInp').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); render(); });
 document.querySelectorAll('.fchip').forEach(ch => ch.onclick = () => { document.querySelectorAll('.fchip').forEach(x => x.classList.remove('on')); ch.classList.add('on'); filt = ch.dataset.f; render(); });
-function goNearest(){ const pick = () => { const ok = coolers.filter(c => c.cold !== 'broken'); const pool = ok.length ? ok : coolers; if(!pool.length || !me) return; const n = pool.reduce((a, b) => distKm(me, a) < distKm(me, b) ? a : b); showView('map'); map.flyTo([n.lat, n.lng], 17); setTimeout(() => openEdit(n.id), 650); }; if(me) pick(); else locate(() => pick()); }
+function goNearest(){ const pick = () => { const ok = coolers.filter(c => c.cold !== 'broken'); const pool = ok.length ? ok : coolers; if(!pool.length || !me) return; const n = pool.reduce((a, b) => distKm(me, a) < distKm(me, b) ? a : b); showView('map'); setFollow(false); map.flyTo([n.lat, n.lng], 17); setTimeout(() => openEdit(n.id), 650); }; if(me) pick(); else locate(() => pick()); }
 $('nearBtn').onclick = goNearest; $('nearBtnMap').onclick = goNearest;
 function shareCooler(c){ const url = location.origin + location.pathname + '?c=' + c.id; const text = t('sharePre') + (c.name || t('coolerName')); if(navigator.share){ navigator.share({ title: document.title, text, url }).catch(() => {}); } else { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank'); } }
 async function compressPhoto(file){ try { const bmp = await createImageBitmap(file); const sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)); const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.82)); } catch(e){ return file; } }
@@ -635,7 +642,7 @@ let deferredInstall = null; window.addEventListener('beforeinstallprompt', e => 
 $('installBtn').onclick = async () => { if(!deferredInstall) return; deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch(e){} deferredInstall = null; $('installBtn').style.display = 'none'; };
 document.querySelectorAll('#langMenu button').forEach(b => b.addEventListener('click', () => setTimeout(applyExtraLang, 80)));
 applyExtraLang();
-(function(){ const cid = new URLSearchParams(location.search).get('c'); if(!cid) return; const iv = setInterval(() => { if(window.__sabeelReady && coolers.length){ const c = coolers.find(x => String(x.id) === String(cid)); if(c){ clearInterval(iv); showView('map'); map.flyTo([c.lat, c.lng], 17); setTimeout(() => openEdit(c.id), 650); } } }, 400); setTimeout(() => clearInterval(iv), 15000); })();
+(function(){ const cid = new URLSearchParams(location.search).get('c'); if(!cid) return; const iv = setInterval(() => { if(window.__sabeelReady && coolers.length){ const c = coolers.find(x => String(x.id) === String(cid)); if(c){ clearInterval(iv); showView('map'); setFollow(false); map.flyTo([c.lat, c.lng], 17); setTimeout(() => openEdit(c.id), 650); } } }, 400); setTimeout(() => clearInterval(iv), 15000); })();
 
 /* ============ سحب الورقة للأسفل للإغلاق ============ */
 (function(){ const shEl = $('sheet'); let y0 = 0, dy = 0, on = false;
