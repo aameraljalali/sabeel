@@ -52,6 +52,12 @@ nav .add:active{background:var(--water-dark)}
 .banner button{border:0;border-radius:var(--r-sm);padding:8px 14px;font-weight:700;font-size:13px}
 .banner .me{background:var(--water);color:#fff}
 .banner .x{background:rgba(255,255,255,.15);color:#fff}
+.updatebar{display:none;align-items:center;gap:10px;background:#FFF3D6;color:var(--ink);border-bottom:2px solid var(--warn);padding:10px 14px;z-index:650;box-shadow:0 4px 14px rgba(11,43,51,.18)}
+.updatebar.on{display:flex}
+.updatebar span{flex:1;font-size:14.5px;font-weight:700;line-height:1.5}
+.updatebar button{border:0;border-radius:var(--r-sm);padding:9px 14px;font-weight:800;font-size:13.5px;white-space:nowrap}
+.updatebar .dl{background:var(--water);color:#fff}
+.updatebar .later{background:rgba(11,43,51,.1);color:var(--ink)}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;cursor:pointer;text-align:start;width:100%}
 .card:active{background:#F4FAFA}
@@ -158,6 +164,7 @@ input[type=file]{font-family:inherit;font-size:14px;margin:4px 0 6px}
 <div><h1 id="appTitle">سبيل</h1><p id="appTagline">برادات ماء في خدمة الجميع</p></div>
 <button class="authbtn" id="langBtn">🌐 العربية</button><button class="authbtn" id="installBtn">📲 تثبيت</button><button class="authbtn" id="authBtn">دخول</button><div class="count" id="count">0 برّاد</div>
 </header>
+<div class="updatebar" id="updateBanner" role="alert"><span id="updateText">يتوفر تحديث جديد للتطبيق v6 — إصلاح الاتجاهات</span><button class="dl" id="updateDownload" type="button">تحميل التحديث</button><button class="later" id="updateLater" type="button">لاحقاً</button></div>
 <div class="quotebar"><div class="q1">﴿وَجَعَلْنَا مِنَ الْمَاءِ كُلَّ شَيْءٍ حَيٍّ﴾ <span>[الأنبياء: ٣٠]</span></div><div class="q2">قال رسول الله ﷺ: «أفضلُ الصدقةِ سَقْيُ الماء» <span>(رواه ابن ماجه)</span></div></div>
 <div class="langmenu" id="langMenu" style="display:none"><button data-l="ar">العربية</button><button data-l="en">English</button><button data-l="ur">اردو</button><button data-l="bn">বাংলা</button></div>
 <main>
@@ -656,6 +663,41 @@ shEl.addEventListener('pointerup', end); shEl.addEventListener('pointercancel', 
 shEl.addEventListener('touchstart', e => { if(!inZone(e)) return; start(e.touches[0].clientY); }, { passive: true });
 shEl.addEventListener('touchmove', e => { if(!on) return; e.preventDefault(); move(e.touches[0].clientY); }, { passive: false });
 shEl.addEventListener('touchend', end); shEl.addEventListener('touchcancel', end); })();
+
+/* ============ تنبيه تحديث التطبيق (أندرويد) ============ */
+(function(){
+  if(!/Android/i.test(navigator.userAgent || '')) return;
+  var fallback = { version: 6, versionName: '6', downloadUrl: 'https://github.com/aameraljalali/sabeel/raw/refs/heads/main/Sabeel.apk', notes: 'إصلاح الاتجاهات' };
+  var bar = document.getElementById('updateBanner');
+  var txt = document.getElementById('updateText');
+  var dl = document.getElementById('updateDownload');
+  var later = document.getElementById('updateLater');
+  if(!bar || !txt || !dl || !later) return;
+  function show(info){
+    var version = parseInt(info && info.version, 10);
+    if(!version || version < 1) info = fallback, version = fallback.version;
+    var url = (info && typeof info.downloadUrl === 'string' && info.downloadUrl.indexOf('https://') === 0) ? info.downloadUrl : fallback.downloadUrl;
+    var notes = (info && typeof info.notes === 'string' && info.notes) ? info.notes : fallback.notes;
+    var dismissed = 0;
+    try { dismissed = parseInt(localStorage.getItem('sabeelUpdateDismissed') || '0', 10) || 0; } catch(e){}
+    if(dismissed >= version) return;
+    txt.textContent = 'يتوفر تحديث جديد للتطبيق v' + version + ' — ' + notes;
+    dl.onclick = function(){ location.href = url; };
+    later.onclick = function(){
+      try { localStorage.setItem('sabeelUpdateDismissed', String(version)); } catch(e){}
+      bar.classList.remove('on');
+    };
+    bar.classList.add('on');
+  }
+  // إظهار فوري بالبيانات الثابتة، ثم تحديث النص من version.json إن وصل
+  show(fallback);
+  try {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(info){ if(info) show(info); })
+      .catch(function(){});
+  } catch(e){}
+})();
 </script>
 
 </body>
